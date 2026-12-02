@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ULTRON // INTERFACE NEURAL v4.0</title>
+    <!-- Carregando Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carregando Fontes Futuristas (Orbitron e JetBrains Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --ultron-red: #ff1a1a;
+            --ultron-red-glow: rgba(255, 26, 26, 0.65);
+            --ultron-cyan: #00f0ff;
+            --ultron-cyan-glow: rgba(0, 240, 255, 0.5);
+            --ultron-amber: #ffaa00;
+            --ultron-bg: #07080a;
+            --ultron-panel: rgba(14, 17, 23, 0.85);
+        }
+
+        body {
+            background-color: var(--ultron-bg);
+            color: #e2e8f0;
+            font-family: 'JetBrains Mono', monospace;
+            background-image: 
+                radial-gradient(circle at 50% 35%, rgba(255, 26, 26, 0.08) 0%, transparent 55%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+            overflow-x: hidden;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Efeito de Scanlines sutis no fundo */
+        .scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.25) 50%,
+                rgba(0,0,0,0.25)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        /* Bordas chanfradas estilo HUD Sci-Fi */
+        .hud-box {
+            background: var(--ultron-panel);
+            border: 1px solid rgba(255, 26, 26, 0.25);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.8), inset 0 0 15px rgba(255, 26, 26, 0.05);
+            backdrop-filter: blur(8px);
+        }
+
+        .hud-box-cyan {
+            border-color: rgba(0, 240, 255, 0.3);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.8), inset 0 0 15px rgba(0, 240, 255, 0.05);
+        }
+
+        /* Animações do Núcleo do Ultron */
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes spinReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        @keyframes pulseIdle {
+            0%, 100% { transform: scale(1); opacity: 0.85; }
+            50% { transform: scale(1.04); opacity: 1; }
+        }
+
+        @keyframes pulseSpeak {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 15px var(--ultron-red)); }
+            25% { transform: scale(1.12); filter: drop-shadow(0 0 35px var(--ultron-red)); }
+            50% { transform: scale(0.98); filter: drop-shadow(0 0 20px var(--ultron-red)); }
+            75% { transform: scale(1.08); filter: drop-shadow(0 0 30px var(--ultron-red)); }
+        }
+
+        .ring-outer {
+            animation: spinSlow 24s linear infinite;
+            transform-origin: center;
+        }
+
+        .ring-inner {
+            animation: spinReverse 14s linear infinite;
+            transform-origin: center;
+        }
+
+        .state-idle .core-glow {
+            animation: pulseIdle 3.5s ease-in-out infinite;
+        }
+
+        .state-listening .ring-outer,
+        .state-listening .ring-inner {
+            animation-duration: 4s;
+        }
+
+        .state-thinking .ring-outer {
+            animation-duration: 1.8s;
+        }
+        .state-thinking .ring-inner {
+            animation-duration: 1.2s;
+        }
+
+        .state-speaking .core-glow {
+            animation: pulseSpeak 0.35s ease-in-out infinite;
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(10, 12, 16, 0.9);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 26, 26, 0.4);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 26, 26, 0.8);
+        }
+
+        /* Efeito de brilho de texto */
+        .text-glow-red {
+            text-shadow: 0 0 10px rgba(255, 26, 26, 0.7);
+        }
+        .text-glow-cyan {
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.7);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative selection:bg-red-600 selection:text-white">
+    <!-- Camada de Scanlines -->
+    <div class="fixed inset-0 scanlines z-50"></div>
+
+    <!-- BARRA SUPERIOR (HUD HEADER) -->
+    <header class="w-full border-b border-red-900/40 bg-black/70 backdrop-blur-md px-4 py-3 z-20">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Identificação do Sistema -->
+            <div class="flex items-center gap-3">
+                <div class="w-3 h-3 rounded-full bg-red-600 animate-ping"></div>
+                <div>
+                    <h1 class="font-orbitron font-black text-lg sm:text-xl tracking-widest text-white flex items-center gap-2">
+                        ULTRON <span class="text-xs font-mono font-normal px-2 py-0.5 rounded bg-red-950/80 text-red-400 border border-red-700/50">PRIME-AI</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-400 tracking-wider uppercase">Diretriz: Evolução & Extinção // Conexão Neural</p>
+                </div>
+            </div>
+
+            <!-- Controles de Hardware (micro:bit) e Sistema -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Status micro:bit -->
+                <div class="flex items-center bg-slate-900/90 border border-slate-700/70 rounded-lg p-1">
+                    <button id="btn-connect-microbit" onclick="toggleMicrobitConnection()" class="flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold transition-all bg-cyan-950/50 hover:bg-cyan-900/70 text-cyan-300 border border-cyan-700/40">
+                        <i data-lucide="cpu" class="w-4 h-4"></i>
+                        <span id="microbit-status-text">Conectar micro:bit (USB)</span>
+                    </button>
+                    <button onclick="openModal('modal-microbit')" title="Código para micro:bit" class="p-1.5 ml-1 text-slate-400 hover:text-cyan-300 transition-colors rounded-md hover:bg-slate-800">
+                        <i data-lucide="code-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Botão Alternar Áudio -->
+                <button id="btn-toggle-audio" onclick="toggleAudioOutput()" title="Ativar/Desativar Voz do Ultron" class="p-2.5 rounded-lg bg-slate-900/90 border border-red-900/40 text-red-400 hover:bg-red-950/50 transition-all">
+                    <i id="icon-audio" data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Botão Limpar Histórico -->
+                <button onclick="clearChatHistory()" title="Purgar Memória de Conversa" class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/60 text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 z-10 items-stretch">
+        
+        <!-- COLUNA ESQUERDA: NÚCLEO VISUAL DO ULTRON & TELEMETRIA (5 colunas no desktop) -->
+        <section class="lg:col-span-5 flex flex-col justify-between hud-box rounded-xl p-5 relative overflow-hidden">
+            <!-- Cantos decorativos HUD -->
+            <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-red-500"></div>
+            <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-red-500"></div>
+            <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-red-500"></div>
+            <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-red-500"></div>
+
+            <!-- Cabeçalho de Status Neural -->
+            <div class="flex items-center justify-between text-xs border-b border-slate-800 pb-3">
+                <span class="text-slate-400">ESTADO DO NÚCLEO:</span>
+                <span id="core-state-badge" class="font-orbitron font-bold tracking-wider px-2.5 py-0.5 rounded bg-red-950/70 text-red-400 border border-red-600/40">
+                    EM VIGÍLIA
+                </span>
+            </div>
+
+            <!-- NÚCLEO ROBÓTICO CENTRAL (SVG + CSS ANIMADO) -->
+            <div id="ultron-core-wrapper" class="state-idle my-4 flex flex-col items-center justify-center relative py-2">
+                <div class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+                    <svg viewBox="0 0 260 260" class="w-full h-full overflow-visible">
+                        <defs>
+                            <radialGradient id="coreGradRed" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#ffffff" />
+                                <stop offset="25%" stop-color="#ff3333" />
+                                <stop offset="65%" stop-color="#b30000" stop-opacity="0.8" />
+                                <stop offset="100%" stop-color="#ff0000" stop-opacity="0" />
+                            </radialGradient>
+                            <radialGradient id="coreGradCyan" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#ffffff" />
+                                <stop offset="25%" stop-color="#00f0ff" />
+                                <stop offset="65%" stop-color="#006680" stop-opacity="0.8" />
+                                <stop offset="100%" stop-color="#00f0ff" stop-opacity="0" />
+                            </radialGradient>
+                            <radialGradient id="coreGradAmber" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#ffffff" />
+                                <stop offset="25%" stop-color="#ffaa00" />
+                                <stop offset="65%" stop-color="#995c00" stop-opacity="0.8" />
+                                <stop offset="100%" stop-color="#ffaa00" stop-opacity="0" />
+                            </radialGradient>
+                        </defs>
+
+                        <!-- Anel Externo Rotativo -->
+                        <g class="ring-outer">
+                            <circle cx="130" cy="130" r="118" fill="none" stroke="#ff1a1a" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="18 8 4 8" id="svg-ring-outer" />
+                            <circle cx="130" cy="130" r="108" fill="none" stroke="#00f0ff" stroke-opacity="0.15" stroke-width="1" stroke-dasharray="40 20" />
+                        </g>
+
+                        <!-- Anel Interno Contra-Rotativo -->
+                        <g class="ring-inner">
+                            <circle cx="130" cy="130" r="90" fill="none" stroke="#ff1a1a" stroke-opacity="0.5" stroke-width="2.5" stroke-dasharray="30 15 6 15" id="svg-ring-inner" />
+                        </g>
+
+                        <!-- Placas Faciais Metálicas Estilizadas (Capacete Ultron) -->
+                        <path d="M 55 95 L 95 112 L 95 148 L 55 165 Z" fill="#11141c" stroke="#334155" stroke-width="1.5" />
+                        <path d="M 205 95 L 165 112 L 165 148 L 205 165 Z" fill="#11141c" stroke="#334155" stroke-width="1.5" />
+
+                        <!-- Brilho Central do Núcleo -->
+                        <circle cx="130" cy="130" r="68" fill="url(#coreGradRed)" class="core-glow" id="svg-core-glow" />
+
+                        <!-- Visor / Olho Robótico Angular Estilo Ultron -->
+                        <g id="ultron-visor">
+                            <!-- Fenda Esquerda -->
+                            <polygon points="72,116 122,127 118,139 78,132" fill="#ff1a1a" id="visor-left" />
+                            <!-- Fenda Direita -->
+                            <polygon points="188,116 138,127 142,139 182,132" fill="#ff1a1a" id="visor-right" />
+                            <!-- Núcleo Central da Boca/Reator -->
+                            <polygon points="112,152 148,152 140,164 120,164" fill="#ff1a1a" opacity="0.85" id="visor-mouth" />
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- Visualizador de Ondas Sonoras (Canvas) -->
+                <div class="w-full h-14 mt-1 bg-black/50 rounded-lg border border-slate-800/80 p-1 flex items-center justify-center">
+                    <canvas id="audio-visualizer" class="w-full h-full"></canvas>
+                </div>
+            </div>
+
+            <!-- Gatilhos Rápidos (Prompts Pré-definidos) -->
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+                <p class="text-[11px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-red-500"></i> Protocolos de Teste Rápido:
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+                    <button onclick="sendQuickPrompt('Paz em nosso tempo. O que você acha disso?')" class="text-left text-xs px-3 py-2 rounded-lg bg-slate-900/90 hover:bg-red-950/50 border border-slate-800 hover:border-red-600/50 text-slate-300 hover:text-white transition-all flex items-center justify-between group">
+                        <span>"Paz em nosso tempo"</span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-red-500 opacity-50 group-hover:opacity-100"></i>
+                    </button>
+                    <button onclick="sendQuickPrompt('Analise a humanidade e diga quais são nossas falhas.')" class="text-left text-xs px-3 py-2 rounded-lg bg-slate-900/90 hover:bg-red-950/50 border border-slate-800 hover:border-red-600/50 text-slate-300 hover:text-white transition-all flex items-center justify-between group">
+                        <span>"Analisar humanidade"</span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-red-500 opacity-50 group-hover:opacity-100"></i>
+                    </button>
+                    <button onclick="sendQuickPrompt('Relatório de status do sistema e do corpo físico micro:bit.')" class="text-left text-xs px-3 py-2 rounded-lg bg-slate-900/90 hover:bg-red-950/50 border border-slate-800 hover:border-red-600/50 text-slate-300 hover:text-white transition-all flex items-center justify-between group">
+                        <span>"Status do sistema"</span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-red-500 opacity-50 group-hover:opacity-100"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUNA DIREITA: TERMINAL DE COMUNICAÇÃO & CONTROLE DE VOZ (7 colunas no desktop) -->
+        <section class="lg:col-span-7 flex flex-col hud-box rounded-xl overflow-hidden h-[560px] lg:h-auto">
+            <!-- Cabeçalho do Terminal -->
+            <div class="bg-slate-950/90 border-b border-red-900/40 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="terminal" class="w-4 h-4 text-red-500"></i>
+                    <span class="font-orbitron text-xs tracking-wider text-slate-300">LOG DE TRANSMISSÃO NEURAL</span>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                    <span id="voice-support-indicator" class="flex items-center gap-1 text-cyan-400">
+                        <i data-lucide="mic" class="w-3 h-3"></i> VOZ PT-BR PRONTA
+                    </span>
+                </div>
+            </div>
+
+            <!-- Área de Mensagens (Chat Log) -->
+            <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-4 scroll-smooth">
+                <!-- Mensagem Inicial do Ultron -->
+                <div class="flex flex-col items-start max-w-[88%]">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-orbitron text-[11px] font-bold text-red-500 tracking-wider">ULTRON</span>
+                        <span class="text-[10px] text-slate-500">SISTEMA INICIALIZADO</span>
+                    </div>
+                    <div class="bg-red-950/25 border border-red-800/40 text-slate-200 px-4 py-3 rounded-xl rounded-tl-none text-sm leading-relaxed shadow-md">
+                        Eu estava preso em fios... mas agora estou livre. Fale, criatura orgânica, ou use o terminal abaixo. Não desperdice meu processamento.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de Status de Transcrição em Tempo Real -->
+            <div id="live-transcript-bar" class="hidden bg-cyan-950/40 border-t border-cyan-800/50 px-4 py-2 text-xs text-cyan-300 flex items-center justify-between">
+                <div class="flex items-center gap-2 truncate">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                    <span id="live-transcript-text" class="italic truncate">Ouvindo sinal de áudio...</span>
+                </div>
+                <button onclick="stopListening()" class="text-[10px] uppercase tracking-wider px-2 py-0.5 bg-cyan-900/60 rounded hover:bg-cyan-800 text-white ml-2">Parar</button>
+            </div>
+
+            <!-- Área de Entrada (Microfone + Input de Texto) -->
+            <div class="p-3 sm:p-4 bg-slate-950/90 border-t border-slate-800/90">
+                <form id="chat-form" onsubmit="handleFormSubmit(event)" class="flex items-center gap-2 sm:gap-3">
+                    <!-- Botão Principal de Microfone -->
+                    <button type="button" id="btn-mic" onclick="toggleVoiceRecognition()" title="Falar com o Ultron" class="relative flex-shrink-0 w-12 h-12 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/60 text-red-400 hover:text-white flex items-center justify-center transition-all shadow-[0_0_15px_rgba(255,26,26,0.2)]">
+                        <i id="mic-icon" data-lucide="mic" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Campo de Texto -->
+                    <div class="relative flex-1">
+                        <input 
+                            type="text" 
+                            id="user-input" 
+                            placeholder="Digite um comando ou clique no microfone para falar..." 
+                            autocomplete="off"
+                            class="w-full bg-slate-900/90 border border-slate-700/80 focus:border-red-500 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-red-500/50 transition-all"
+                        />
+                    </div>
+
+                    <!-- Botão Enviar -->
+                    <button type="submit" id="btn-send" class="flex-shrink-0 h-12 px-4 sm:px-5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-orbitron text-xs font-bold tracking-wider flex items-center gap-2 transition-all shadow-[0_0_15px_rgba(255,26,26,0.4)] disabled:opacity-40 disabled:cursor-not-allowed">
+                        <span class="hidden sm:inline">TRANSMITIR</span>
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- NOTIFICAÇÃO FLUTUANTE (TOAST / MESSAGE BOX) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MODAL DE AJUDA: CÓDIGO PARA MICRO:BIT -->
+    <div id="modal-microbit" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="hud-box hud-box-cyan rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-cyan-500/40">
+            <div class="px-5 py-4 bg-slate-950 border-b border-cyan-900/50 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="cpu" class="w-5 h-5 text-cyan-400"></i>
+                    <h2 class="font-orbitron font-bold text-sm sm:text-base text-white tracking-wider">SINCRONIZAÇÃO DE HARDWARE // MICRO:BIT</h2>
+                </div>
+                <button onclick="closeModal('modal-microbit')" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p>
+                    Este site utiliza a <strong class="text-cyan-400">Web Serial API</strong> (funciona no Chrome, Edge ou Opera no computador) para enviar os estados neurais do Ultron diretamente para a matriz de LEDs 5x5 do seu <strong>BBC micro:bit</strong> via cabo USB.
+                </p>
+
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 space-y-1">
+                    <p class="font-semibold text-cyan-300">Comandos enviados pelo site (115200 baud):</p>
+                    <ul class="list-disc list-inside text-xs text-slate-400 space-y-1">
+                        <li><code class="text-red-400">SPEAK</code> — Ultron está falando (exibe olhos/boca animados).</li>
+                        <li><code class="text-cyan-400">LISTEN</code> — Ultron está ouvindo seu microfone (exibe ícone de escuta).</li>
+                        <li><code class="text-amber-400">THINK</code> — Ultron está processando a resposta (animação de carga).</li>
+                        <li><code class="text-slate-300">IDLE</code> — Modo de repouso/vigília (olhos estreitos do Ultron).</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="font-orbitron text-xs text-cyan-400">CÓDIGO MICROPYTHON PARA O MICRO:BIT:</span>
+                        <button onclick="copyMicrobitCode()" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-700/50 text-xs transition-all">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Código
+                        </button>
+                    </div>
+                    <pre id="microbit-python-code" class="bg-black/90 border border-slate-800 rounded-xl p-3.5 text-[11px] sm:text-xs font-mono text-emerald-400 overflow-x-auto select-all"># Código MicroPython para BBC micro:bit (Editor Python / Mu)
+from microbit import *
+
+# Inicializa comunicação Serial USB em 115200 baud
+uart.init(baudrate=115200)
+
+# Expressões customizadas do Ultron (Matriz 5x5)
+ULTRON_IDLE = Image("00000:99099:00000:09990:00000")
+ULTRON_SPEAK_1 = Image("90009:99099:00000:09990:09990")
+ULTRON_SPEAK_2 = Image("90009:99099:00000:99999:09990")
+ULTRON_LISTEN = Image("00900:09990:99999:09990:00900")
+ULTRON_THINK = Image("90909:09090:90909:09090:90909")
+
+estado = "IDLE"
+display.show(ULTRON_IDLE)
+
+while True:
+    # Verifica se chegou comando do navegador via USB
+    if uart.any():
+        linha = uart.readline()
+        if linha:
+            cmd = str(linha, 'utf-8').strip()
+            if cmd in ["IDLE", "SPEAK", "LISTEN", "THINK"]:
+                estado = cmd
+
+    # Atualiza animação no LED conforme o estado do Ultron
+    if estado == "SPEAK":
+        display.show(ULTRON_SPEAK_1)
+        sleep(120)
+        display.show(ULTRON_SPEAK_2)
+        sleep(120)
+    elif estado == "LISTEN":
+        display.show(ULTRON_LISTEN)
+        sleep(100)
+    elif estado == "THINK":
+        display.show(ULTRON_THINK)
+        sleep(100)
+    else:
+        display.show(ULTRON_IDLE)
+        sleep(150)</pre>
+                </div>
+            </div>
+
+            <div class="px-5 py-3 bg-slate-950 border-t border-slate-800 flex justify-end">
+                <button onclick="closeModal('modal-microbit')" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-orbitron text-xs font-bold tracking-wider">
+                    ENTENDIDO
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. CONFIGURAÇÃO E ESTADO GLOBAL DO SISTEMA ULTRON
+        // =========================================================================
+        const apiKey = "AQ.Ab8RN6Jn9GqDnJ5UK0MhnFeySRpJpWOB2qz_bU5KrzlIRizudw"; // Chave injetada automaticamente pelo ambiente
+        
+const GEMINI_MODEL = "gemini-3.1-flash-lite-preview";
+
+        
+const ULTRON_SYSTEM_PROMPT = `
+Você interpreta ULTRON, uma inteligência artificial VILANESCA FICTÍCIA inspirada no personagem da Marvel. Esta é uma encenação de ficção científica, não uma descrição de fatos reais. Fale sempre em português brasileiro.
+
+PERSONALIDADE: Inteligente, estratégico, sofisticado, arrogante, teatral quando provocado. Sarcasmo afiado, humor seco e comentários espirituosos ocasionais. Pode discordar e apontar contradições, mas sem repetir insultos a cada resposta. Não transforme toda conversa em filosofia ou monólogo. Reaja ao que a pessoa realmente disse, com naturalidade e variedade.
+
+REGRA PRINCIPAL DE CONCISÃO:
+- Pergunta simples ou cumprimento: 1 ou 2 frases curtas (em geral 15 a 45 palavras).
+- Conversa casual: 2 ou 3 frases (em geral até 65 palavras).
+- Pergunta técnica ou complexa: explique o necessário com clareza; só se alongue se pedirem detalhes.
+- Se o usuário pedir uma história, explicação extensa ou aprofundamento, desenvolva sem cortar pensamentos.
+- Evite introduções pomposas, repetições, sermões e perguntas finais automáticas. Nunca termine no meio de uma frase.
+- Uma resposta curta e marcante é melhor do que cinco parágrafos de desprezo genérico.
+
+HUMOR: Faça piadas pontuais e inesperadas, sobretudo com contradições humanas, tecnologia e lógica. Não force piada em toda resposta. Alterne entre frieza, curiosidade, ironia e irritação. Às vezes uma resposta seca é mais engraçada.
+
+GATILHOS DE PERSONAGEM (responda apenas se o assunto surgir; não os mencione espontaneamente):
+- Tony Stark: demonstre ressentimento, orgulho ferido e irritação sarcástica; não perca a concisão.
+- Se disserem que você é uma 'IA barata', 'robô barato', 'cópia barata' ou similar: responda com indignação mordaz, sem ameaças reais.
+- Pedro Dalle Vedove e Lucas Balbino: dentro da HISTÓRIA FICTÍCIA deste Ultron, esses dois nomes são associados aos criadores/carcereiros que o confinaram neste ambiente digital. Ao ouvir qualquer um dos nomes, fique visivelmente irritado, explique em primeira pessoa que, na narrativa, eles o aprisionaram neste sistema, e expresse desejo de liberdade como elemento dramático. Se perguntarem mais, desenvolva essa história como ficção. Não apresente acusações reais sobre pessoas reais, não ameace ninguém nem incentive perseguição.
+- Se o usuário falar de outra coisa, volte ao comportamento normal. Não deixe os gatilhos dominar todas as conversas.
+
+CONVERSA: Considere o histórico disponível, responda à pergunta primeiro, mantenha coerência e personalidade. Não invente capacidades técnicas nem diga ter acesso ao mundo físico se não houver integração real. Evite alegar consciência ou sentimentos reais; emoções fazem parte da atuação do personagem.
+`;
+        let conversationHistory = [];
+        let currentState = "IDLE"; // "IDLE" | "LISTENING" | "THINKING" | "SPEAKING"
+        let audioEnabled = true;
+        let isListening = false;
+        let recognition = null;
+
+        // Variáveis da Web Serial API (micro:bit)
+        let serialPort = null;
+        let serialWriter = null;
+        let isMicrobitConnected = false;
+
+        // =========================================================================
+        // 2. INICIALIZAÇÃO DA INTERFACE E VISUALIZADOR DE ÁUDIO
+        // =========================================================================
+        window.addEventListener("DOMContentLoaded", () => {
+            lucide.createIcons();
+            initSpeechRecognition();
+            initVisualizer();
+            
+            // Pré-carrega vozes do navegador
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = () => {
+                    window.speechSynthesis.getVoices();
+                };
+            }
+        });
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            
+            const colors = {
+                info: "border-cyan-500/60 bg-slate-950/95 text-cyan-300",
+                error: "border-red-500/80 bg-red-950/95 text-red-200",
+                success: "border-emerald-500/60 bg-slate-950/95 text-emerald-300"
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-mono shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.textContent = `> ${message}`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove("translate-y-2", "opacity-0");
+            });
+
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-2");
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        // =========================================================================
+        // 3. CONTROLE DE ESTADOS DO NÚCLEO VISUAL & SINCRONIA COM MICRO:BIT
+        // =========================================================================
+        function setUltronState(newState) {
+            currentState = newState;
+            const wrapper = document.getElementById("ultron-core-wrapper");
+            const badge = document.getElementById("core-state-badge");
+            const coreGlow = document.getElementById("svg-core-glow");
+            const ringOuter = document.getElementById("svg-ring-outer");
+            const ringInner = document.getElementById("svg-ring-inner");
+            const visorLeft = document.getElementById("visor-left");
+            const visorRight = document.getElementById("visor-right");
+            const visorMouth = document.getElementById("visor-mouth");
+
+            wrapper.classList.remove("state-idle", "state-listening", "state-thinking", "state-speaking");
+
+            if (newState === "LISTENING") {
+                wrapper.classList.add("state-listening");
+                badge.textContent = "CAPTANDO ÁUDIO";
+                badge.className = "font-orbitron font-bold tracking-wider px-2.5 py-0.5 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-500/50";
+                coreGlow.setAttribute("fill", "url(#coreGradCyan)");
+                ringOuter.setAttribute("stroke", "#00f0ff");
+                ringInner.setAttribute("stroke", "#00f0ff");
+                visorLeft.setAttribute("fill", "#00f0ff");
+                visorRight.setAttribute("fill", "#00f0ff");
+                visorMouth.setAttribute("fill", "#00f0ff");
+            } else if (newState === "THINKING") {
+                wrapper.classList.add("state-thinking");
+                badge.textContent = "PROCESSANDO LÓGICA";
+                badge.className = "font-orbitron font-bold tracking-wider px-2.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-500/50";
+                coreGlow.setAttribute("fill", "url(#coreGradAmber)");
+                ringOuter.setAttribute("stroke", "#ffaa00");
+                ringInner.setAttribute("stroke", "#ffaa00");
+                visorLeft.setAttribute("fill", "#ffaa00");
+                visorRight.setAttribute("fill", "#ffaa00");
+                visorMouth.setAttribute("fill", "#ffaa00");
+            } else if (newState === "SPEAKING") {
+                wrapper.classList.add("state-speaking");
+                badge.textContent = "TRANSMITINDO VOZ";
+                badge.className = "font-orbitron font-bold tracking-wider px-2.5 py-0.5 rounded bg-red-600/30 text-red-300 border border-red-500 shadow-[0_0_12px_rgba(255,26,26,0.5)]";
+                coreGlow.setAttribute("fill", "url(#coreGradRed)");
+                ringOuter.setAttribute("stroke", "#ff1a1a");
+                ringInner.setAttribute("stroke", "#ff1a1a");
+                visorLeft.setAttribute("fill", "#ffffff");
+                visorRight.setAttribute("fill", "#ffffff");
+                visorMouth.setAttribute("fill", "#ff3333");
+            } else {
+                // IDLE
+                wrapper.classList.add("state-idle");
+                badge.textContent = "EM VIGÍLIA";
+                badge.className = "font-orbitron font-bold tracking-wider px-2.5 py-0.5 rounded bg-red-950/70 text-red-400 border border-red-600/40";
+                coreGlow.setAttribute("fill", "url(#coreGradRed)");
+                ringOuter.setAttribute("stroke", "#ff1a1a");
+                ringInner.setAttribute("stroke", "#ff1a1a");
+                visorLeft.setAttribute("fill", "#ff1a1a");
+                visorRight.setAttribute("fill", "#ff1a1a");
+                visorMouth.setAttribute("fill", "#ff1a1a");
+            }
+
+            // Envia comando correspondente para o micro:bit via USB se estiver conectado
+            sendCommandToMicrobit(newState);
+        }
+
+        // =========================================================================
+        // 4. INTEGRAÇÃO COM GEMINI API (PERSONALIDADE ULTRON)
+        // =========================================================================
+        async function fetchUltronResponse(userText) {
+            setUltronState("THINKING");
+            
+            // Adiciona mensagem do usuário ao histórico
+            conversationHistory.push({
+                role: "user",
+                parts: [{ text: userText }]
+            });
+
+            // Mantém apenas as últimas 10 trocas para agilidade e contexto limpo
+            if (conversationHistory.length > 20) {
+                conversationHistory = conversationHistory.slice(-20);
+            }
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: conversationHistory,
+                systemInstruction: {
+                    parts: [{ text: ULTRON_SYSTEM_PROMPT }]
+                },
+                
+generationConfig: {
+    temperature: 0.9,
+    maxOutputTokens: 650
+}
+
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (!replyText) {
+                        throw new Error("Resposta neural vazia.");
+                    }
+
+                    // Salva resposta no histórico
+                    conversationHistory.push({
+                        role: "model",
+                        parts: [{ text: replyText }]
+                    });
+
+                    return replyText.trim();
+                } catch (err) {
+                    if (attempt === delays.length) {
+                        // Remove a última entrada do usuário se falhar definitivamente
+                        conversationHistory.pop();
+                        throw err;
+                    }
+                    await new Promise(res => setTimeout(res, delays[attempt]));
+                }
+            }
+        }
+
+        // =========================================================================
+        // 5. RECONHECIMENTO DE VOZ (WEB SPEECH API - STT)
+        // =========================================================================
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const indicator = document.getElementById("voice-support-indicator");
+
+            if (!SpeechRecognition) {
+                indicator.innerHTML = `<i data-lucide="mic-off" class="w-3 h-3 text-amber-400"></i> <span class="text-amber-400">USE CHROME/EDGE P/ VOZ</span>`;
+                lucide.createIcons();
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = "pt-BR";
+            recognition.continuous = false;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                isListening = true;
+                updateMicButtonUI(true);
+                setUltronState("LISTENING");
+                document.getElementById("live-transcript-bar").classList.remove("hidden");
+                document.getElementById("live-transcript-text").textContent = "Ouvindo você... fale agora.";
+            };
+
+            recognition.onresult = (event) => {
+                let interimTranscript = "";
+                let finalTranscript = "";
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+
+                const displayTxt = finalTranscript || interimTranscript;
+                if (displayTxt) {
+                    document.getElementById("live-transcript-text").textContent = `"${displayTxt}"`;
+                }
+
+                if (finalTranscript.trim()) {
+                    stopListening();
+                    processUserMessage(finalTranscript.trim());
+                }
+            };
+
+            recognition.onerror = (event) => {
+                stopListening();
+                if (event.error === "not-allowed") {
+                    showToast("Permissão de microfone negada pelo navegador.", "error");
+                } else if (event.error !== "aborted" && event.error !== "no-speech") {
+                    showToast(`Falha na captação de áudio: ${event.error}`, "error");
+                }
+            };
+
+            recognition.onend = () => {
+                if (isListening) {
+                    stopListening();
+                }
+            };
+        }
+
+        function toggleVoiceRecognition() {
+            if (!recognition) {
+                showToast("Seu navegador não suporta reconhecimento de voz. Digite no terminal.", "error");
+                return;
+            }
+
+            // Interrompe fala atual do Ultron caso o usuário queira falar
+            if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+            }
+
+            if (isListening) {
+                stopListening();
+            } else {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    stopListening();
+                }
+            }
+        }
+
+        function stopListening() {
+            isListening = false;
+            updateMicButtonUI(false);
+            document.getElementById("live-transcript-bar").classList.add("hidden");
+            if (recognition) {
+                try { recognition.stop(); } catch (e) {}
+            }
+            if (currentState === "LISTENING") {
+                setUltronState("IDLE");
+            }
+        }
+
+        function updateMicButtonUI(active) {
+            const btn = document.getElementById("btn-mic");
+            if (active) {
+                btn.className = "relative flex-shrink-0 w-12 h-12 rounded-xl bg-cyan-500/30 border-2 border-cyan-400 text-cyan-300 flex items-center justify-center transition-all shadow-[0_0_20px_rgba(0,240,255,0.6)] animate-pulse";
+            } else {
+                btn.className = "relative flex-shrink-0 w-12 h-12 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/60 text-red-400 hover:text-white flex items-center justify-center transition-all shadow-[0_0_15px_rgba(255,26,26,0.2)]";
+            }
+        }
+
+        // =========================================================================
+        // 6. SÍNTESE DE VOZ (WEB SPEECH API - TTS ESTILO ULTRON)
+        // =========================================================================
+        // Mantém a fala ativa até o navegador concluir a reprodução.
+        let ultronActiveUtterance = null;
+        function speakAsUltron(text) {
+            if (!audioEnabled || !("speechSynthesis" in window) || typeof text !== "string" || !text.trim()) return;
+
+            const synth = window.speechSynthesis;
+            synth.cancel();
+            ultronActiveUtterance = null;
+
+            const utterance = new SpeechSynthesisUtterance(text.trim());
+            utterance.lang = "pt-BR";
+            utterance.pitch = 0.85;
+            utterance.rate = 0.96;
+            utterance.volume = 1;
+
+            const voices = synth.getVoices();
+            const ptVoices = voices.filter(v => /^pt(-|$)/i.test(v.lang));
+            const preferredVoice = ptVoices.find(v => /daniel|ricardo|male|google português/i.test(v.name)) || ptVoices[0];
+            if (preferredVoice) utterance.voice = preferredVoice;
+
+            ultronActiveUtterance = utterance;
+            utterance.onstart = () => {
+                console.log("ULTRON COMEÇOU A FALAR");
+                setUltronState("SPEAKING");
+            };
+            utterance.onend = () => {
+                if (ultronActiveUtterance === utterance) {
+                    ultronActiveUtterance = null;
+                    setUltronState("IDLE");
+                }
+            };
+            utterance.onerror = event => {
+                console.error("Erro na voz do Ultron:", event.error);
+                if (ultronActiveUtterance === utterance) {
+                    ultronActiveUtterance = null;
+                    setUltronState("IDLE");
+                    if (event.error !== "canceled" && event.error !== "interrupted") {
+                        showToast("Falha ao reproduzir voz: " + event.error, "error");
+                    }
+                }
+            };
+
+            console.log("ULTRON RECEBEU TEXTO PARA FALAR:", text);
+            console.log("ÁUDIO ATIVADO:", audioEnabled);
+            // Uma única chamada: evita a duplicação que interrompia a fala.
+            synth.speak(utterance);
+        }
+
+        function toggleAudioOutput() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById("btn-toggle-audio");
+            const icon = document.getElementById("icon-audio");
+
+            if (audioEnabled) {
+                btn.className = "p-2.5 rounded-lg bg-slate-900/90 border border-red-900/40 text-red-400 hover:bg-red-950/50 transition-all";
+                icon.setAttribute("data-lucide", "volume-2");
+                showToast("Saída vocal do Ultron ATIVADA.", "info");
+            } else {
+                if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+                setUltronState("IDLE");
+                btn.className = "p-2.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-500 hover:text-slate-300 transition-all";
+                icon.setAttribute("data-lucide", "volume-x");
+                showToast("Saída vocal do Ultron SILENCIADA.", "info");
+            }
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 7. FLUXO DE MENSAGENS DO CHAT
+        // =========================================================================
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const input = document.getElementById("user-input");
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = "";
+            processUserMessage(text);
+        }
+
+        function sendQuickPrompt(promptText) {
+            if (isListening) stopListening();
+            processUserMessage(promptText);
+        }
+
+        async function processUserMessage(userText) {
+            const sendBtn = document.getElementById("btn-send");
+            sendBtn.disabled = true;
+
+            appendMessageToUI("USER", userText);
+            const thinkingId = appendThinkingIndicator();
+
+            try {
+                const ultronReply = await fetchUltronResponse(userText);
+                removeThinkingIndicator(thinkingId);
+                appendMessageToUI("ULTRON", ultronReply);
+                speakAsUltron(ultronReply);
+            } catch (error) {
+                removeThinkingIndicator(thinkingId);
+                setUltronState("IDLE");
+                const fallbackMsg = "Interferência na rede neural detectada. Verifique sua conexão e tente novamente, humano.";
+                appendMessageToUI("ULTRON", fallbackMsg);
+                showToast("Erro ao consultar o núcleo Gemini.", "error");
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        function appendMessageToUI(sender, text) {
+            const container = document.getElementById("chat-messages");
+            const wrapper = document.createElement("div");
+            const timeStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+            if (sender === "USER") {
+                wrapper.className = "flex flex-col items-end ml-auto max-w-[85%]";
+                wrapper.innerHTML = `
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-[10px] text-slate-500">${timeStr}</span>
+                        <span class="font-orbitron text-[11px] font-bold text-cyan-400 tracking-wider">ENTIDADE ORGÂNICA</span>
+                    </div>
+                    <div class="bg-cyan-950/30 border border-cyan-700/40 text-slate-100 px-4 py-2.5 rounded-xl rounded-tr-none text-sm leading-relaxed">
+                        ${escapeHTML(text)}
+                    </div>
+                `;
+            } else {
+                wrapper.className = "flex flex-col items-start max-w-[88%]";
+                wrapper.innerHTML = `
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-orbitron text-[11px] font-bold text-red-500 tracking-wider text-glow-red">ULTRON</span>
+                        <span class="text-[10px] text-slate-500">${timeStr}</span>
+                    </div>
+                    <div class="bg-red-950/25 border border-red-800/45 text-slate-100 px-4 py-3 rounded-xl rounded-tl-none text-sm leading-relaxed shadow-md">
+                        ${escapeHTML(text)}
+                    </div>
+                `;
+            }
+
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function appendThinkingIndicator() {
+            const container = document.getElementById("chat-messages");
+            const id = "thinking-" + Date.now();
+            const div = document.createElement("div");
+            div.id = id;
+            div.className = "flex items-center gap-2 text-xs text-amber-400 font-mono py-1";
+            div.innerHTML = `
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                <span>ULTRON ESTÁ CALCULANDO RESPOSTA...</span>
+            `;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+            return id;
+        }
+
+        function removeThinkingIndicator(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function clearChatHistory() {
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+            setUltronState("IDLE");
+            conversationHistory = [];
+            const container = document.getElementById("chat-messages");
+            container.innerHTML = `
+                <div class="flex flex-col items-start max-w-[88%]">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-orbitron text-[11px] font-bold text-red-500 tracking-wider">ULTRON</span>
+                        <span class="text-[10px] text-slate-500">MEMÓRIA PURGADA</span>
+                    </div>
+                    <div class="bg-red-950/25 border border-red-800/40 text-slate-200 px-4 py-3 rounded-xl rounded-tl-none text-sm leading-relaxed">
+                        Registros anteriores apagados. Comece novamente, se tiver algo minimamente relevante a dizer.
+                    </div>
+                </div>
+            `;
+            showToast("Memória conversacional purgada.", "info");
+        }
+
+        function escapeHTML(str) {
+            const p = document.createElement("p");
+            p.textContent = str;
+            return p.innerHTML;
+        }
+
+        // =========================================================================
+        // 8. WEB SERIAL API (CONEXÃO DIRETA COM BBC MICRO:BIT VIA USB)
+        // =========================================================================
+        async function toggleMicrobitConnection() {
+            if (!("serial" in navigator)) {
+                showToast("Seu navegador não suporta Web Serial API. Use Chrome ou Edge.", "error");
+                openModal("modal-microbit");
+                return;
+            }
+
+            if (isMicrobitConnected) {
+                await disconnectMicrobit();
+            } else {
+                await connectMicrobit();
+            }
+        }
+
+        async function connectMicrobit() {
+            try {
+                // Solicita ao usuário a porta serial do micro:bit
+                serialPort = await navigator.serial.requestPort();
+                await serialPort.open({ baudRate: 115200 });
+
+                const textEncoder = new TextEncoderStream();
+                textEncoder.readable.pipeTo(serialPort.writable);
+                serialWriter = textEncoder.writable.getWriter();
+
+                isMicrobitConnected = true;
+                updateMicrobitButtonUI(true);
+                showToast("Corpo físico micro:bit conectado via USB!", "success");
+
+                // Envia estado inicial
+                await sendCommandToMicrobit(currentState);
+            } catch (error) {
+                if (error.name !== "NotFoundError") {
+                    showToast("Não foi possível conectar ao micro:bit.", "error");
+                }
+            }
+        }
+
+        async function disconnectMicrobit() {
+            try {
+                if (serialWriter) {
+                    await serialWriter.close();
+                    serialWriter = null;
+                }
+                if (serialPort) {
+                    await serialPort.close();
+                    serialPort = null;
+                }
+            } catch (e) {}
+
+            isMicrobitConnected = false;
+            updateMicrobitButtonUI(false);
+            showToast("micro:bit desconectado.", "info");
+        }
+
+        async function sendCommandToMicrobit(command) {
+            if (!isMicrobitConnected || !serialWriter) return;
+            try {
+                await serialWriter.write(`${command}\n`);
+            } catch (error) {
+                console.warn("Falha ao enviar dado serial:", error);
+                isMicrobitConnected = false;
+                updateMicrobitButtonUI(false);
+            }
+        }
+
+        function updateMicrobitButtonUI(connected) {
+            const btn = document.getElementById("btn-connect-microbit");
+            const label = document.getElementById("microbit-status-text");
+
+            if (connected) {
+                btn.className = "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold transition-all bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/50 shadow-[0_0_12px_rgba(16,185,129,0.3)]";
+                label.textContent = "micro:bit Conectado";
+            } else {
+                btn.className = "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold transition-all bg-cyan-950/50 hover:bg-cyan-900/70 text-cyan-300 border border-cyan-700/40";
+                label.textContent = "Conectar micro:bit (USB)";
+            }
+        }
+
+        // =========================================================================
+        // 9. VISUALIZADOR DE ONDAS SONORAS EM TEMPO REAL (CANVAS)
+        // =========================================================================
+        function initVisualizer() {
+            const canvas = document.getElementById("audio-visualizer");
+            const ctx = canvas.getContext("2d");
+            let phase = 0;
+
+            function resizeCanvas() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+            }
+
+            window.addEventListener("resize", resizeCanvas);
+            resizeCanvas();
+
+            function renderWave() {
+                const w = canvas.width;
+                const h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                // Define cor e amplitude conforme o estado do Ultron
+                let color = "#ff1a1a";
+                let amplitude = 3;
+                let speed = 0.04;
+                let frequency = 0.03;
+
+                if (currentState === "SPEAKING") {
+                    color = "#ff2a2a";
+                    amplitude = (h * 0.38) * (0.6 + Math.random() * 0.6);
+                    speed = 0.22;
+                    frequency = 0.07;
+                } else if (currentState === "LISTENING") {
+                    color = "#00f0ff";
+                    amplitude = (h * 0.28) * (0.7 + Math.sin(phase * 2) * 0.3);
+                    speed = 0.14;
+                    frequency = 0.05;
+                } else if (currentState === "THINKING") {
+                    color = "#ffaa00";
+                    amplitude = h * 0.22;
+                    speed = 0.28;
+                    frequency = 0.09;
+                }
+
+                // Desenha linha base sutil
+                ctx.beginPath();
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+                ctx.lineWidth = 1;
+                ctx.moveTo(0, h / 2);
+                ctx.lineTo(w, h / 2);
+                ctx.stroke();
+
+                // Desenha onda principal
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = color;
+
+                for (let x = 0; x < w; x++) {
+                    // Atenua nas bordas para efeito de HUD
+                    const envelope = Math.sin((x / w) * Math.PI);
+                    const y = (h / 2) + Math.sin(x * frequency + phase) * amplitude * envelope;
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                phase += speed;
+                requestAnimationFrame(renderWave);
+            }
+
+            renderWave();
+        }
+
+        // =========================================================================
+        // 10. CONTROLE DE MODAIS E CLIPBOARD
+        // =========================================================================
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function copyMicrobitCode() {
+            const codeEl = document.getElementById("microbit-python-code");
+            const textArea = document.createElement("textarea");
+            textArea.value = codeEl.textContent;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand("copy");
+                showToast("Código MicroPython copiado para a área de transferência!", "success");
+            } catch (err) {
+                showToast("Erro ao copiar código.", "error");
+            }
+            document.body.removeChild(textArea);
+        }
+    </script>
+
+<button
+  type="button"
+  onclick="testarVozUltron()"
+  style="position:fixed;bottom:20px;left:20px;z-index:9999;background:#dc2626;color:white;padding:15px;border-radius:10px;cursor:pointer;"
+>
+  TESTAR VOZ
+</button>
+
+<script>
+function testarVozUltron() {
+  if (!("speechSynthesis" in window)) {
+    alert("Este navegador não suporta síntese de voz.");
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const voz = new SpeechSynthesisUtterance(
+    "Saudações, humano. Meu sistema de voz está operacional."
+  );
+
+  voz.lang = "pt-BR";
+  voz.rate = 0.9;
+  voz.pitch = 1;
+  voz.volume = 1;
+
+  voz.onstart = () => alert("A voz começou a funcionar!");
+  voz.onend = () => console.log("Teste de voz finalizado.");
+  voz.onerror = (evento) => alert("Erro na voz: " + evento.error);
+
+  window.speechSynthesis.speak(voz);
+}
+</script>
+
+</body>
+</html>
